@@ -85,3 +85,9 @@ Edits are saved in the browser (IndexedDB), so a reload keeps them until you upl
 
 - An upload conflict (409) shows an error; there is no automatic rebase.
 - Closed ways can not be split.
+
+## History
+
+The editor started in [Rub21/coastline-editor](https://github.com/Rub21/coastline-editor), where I keep running experiments with more AI features.
+
+The data the editor reads (`coastline-ohm.pmtiles` and the issues) comes from [ohm-coastline-processor](https://github.com/OpenHistoricalMap/ohm-coastline-processor).
