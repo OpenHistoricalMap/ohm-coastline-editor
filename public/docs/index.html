@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OHM Coastlines docs</title>
+<style>
+  :root { --text: #1f2933; --muted: #52606d; --line: #e4e7eb; --bg: #ffffff; --card: #f7f8fa; --link: #2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --text: #e4e7eb; --muted: #9aa5b1; --line: #323f4b; --bg: #111827; --card: #1f2933; --link: #7cb3ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { border-bottom: 1px solid var(--line); padding: 16px; }
+  header .in, main { max-width: 900px; margin: 0 auto; }
+  header a { color: var(--link); text-decoration: none; font-size: 14px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  h2 { font-size: 21px; margin: 40px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  main { padding: 0 16px 64px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); }
+  nav ol { padding-left: 20px; margin: 8px 0; }
+  nav a, main a { color: var(--link); }
+  figure { margin: 16px 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  code { background: var(--card); padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  .rule { background: var(--card); border-left: 4px solid #1f8a70; padding: 10px 14px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="../">← Back to the editor</a>
+  <h1>How to map coastlines that change over time</h1>
+  <div class="muted">OpenHistoricalMap coastlines with <code>start_date</code> and <code>end_date</code>. From the
+    <a href="https://forum.openhistoricalmap.org/t/proposal-how-to-map-and-process-coastlines-that-change-over-time/913">forum proposal</a>.</div>
+</div></header>
+<main>
+  <nav>
+    <ol>
+      <li><a href="#rules">The rules</a></li>
+      <li><a href="#end-date">The old way needs an end_date</a></li>
+      <li><a href="#fill">Land filled in stages</a></li>
+      <li><a href="#erosion">Coast that moves back (erosion)</a></li>
+      <li><a href="#variant">"Variant not joined"</a></li>
+      <li><a href="#dike">Example: bay closed by a dike</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="rules">1. The rules</h2>
+  <ul>
+    <li><b>Land on the left.</b> A coastline way goes with the land on its left and the sea on its right.</li>
+    <li><b>Same end nodes.</b> When the coast changes, the new way starts and ends on the same 2 nodes as the old one. The area between them is a "bubble" that changes with the date.</li>
+    <li><b>Same year.</b> The <code>end_date</code> of the old way is the <code>start_date</code> of the new way.</li>
+    <li><b><code>end_date</code> is exclusive.</b> <code>end_date=1892</code> means the way exists until 1891 and is gone in 1892.</li>
+    <li><b>One coast at a time.</b> In any year, only one way can leave a node and only one can arrive at it.</li>
+  </ul>
+
+  <h2 id="end-date">2. The old way needs an end_date</h2>
+  <p>A new coast with <code>start_date</code> does not end the old one. Without <code>end_date</code> on the old way, both exist after the change and the ring breaks.</p>
+  <figure><img src="img/old-way-end-date.png" alt="Old and new way between the same 2 nodes: the old one needs end_date equal to the start_date of the new one"></figure>
+
+  <h2 id="fill">3. Land filled in stages</h2>
+  <p>A harbour filled in 1950 and again in 2000. Split the ways at the nodes where each stage starts and ends, so every stage is its own bubble.</p>
+  <figure><img src="img/fill-in-stages.png" alt="Coast filled in 2 stages: how the ways are split"></figure>
+
+  <h2 id="erosion">4. Coast that moves back (erosion)</h2>
+  <p>When the new coast goes into the land, the land between the 2 coasts is lost. The old way still gets <code>end_date</code>, the new one <code>start_date</code>.</p>
+  <figure><img src="img/erosion.png" alt="Coast that moves back: land lost with end_date"></figure>
+
+  <h2 id="variant">5. "Variant not joined"</h2>
+  <p>The editor shows this when 2 ways start (or end) at the same node with nothing that says which one is used when. They are an old and a new coast: add <code>end_date</code> to the old one and the same year as <code>start_date</code> to the new one.</p>
+  <figure><img src="img/variant-not-joined.png" alt="Variant not joined: old and new coast between the same 2 nodes, fixed with dates"></figure>
+
+  <h2 id="dike">6. Example: bay closed by a dike</h2>
+  <p>Both the bay and the dike had <code>end_date=1892</code>, so from 1892 there was no coast between the 2 nodes. The dike needs <code>start_date=1892</code>.</p>
+  <figure><img src="img/example-bay-dike.png" alt="Bay closed by a dike in 1892: before and after the fix"></figure>
+
+  <p class="rule">In the editor, the slider shows the coast of each year, and bubbles say <i>water until 1891 / land from 1892</i>. Check both years around a change before you upload.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "ohm-coastline-marks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute ohm-coastline-marks --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute ohm-coastline-marks --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240909.0",
+    "wrangler": "^3.78.0"
+  }
+}

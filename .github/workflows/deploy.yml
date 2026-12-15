@@ -1,0 +1,58 @@
+# Test, build and deploy to Cloudflare Pages.
+# - push to main  -> production: ohm-coastline-editor.pages.dev
+# - pull request  -> preview:    <branch>.ohm-coastline-editor.pages.dev
+#
+# Needs in the repo settings:
+#   secrets:   CLOUDFLARE_API_TOKEN  (token with "Cloudflare Pages: Edit")
+#              CLOUDFLARE_ACCOUNT_ID
+#   variables: VITE_OAUTH_CLIENT_ID  (OHM OAuth app id, it is public)
+#              VITE_MARKS_URL        (URL of the marks worker, worker/)
+# The marks worker (worker/) is deployed by hand: see worker/README.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_OAUTH_CLIENT_ID: ${{ vars.VITE_OAUTH_CLIENT_ID }}
+          VITE_MARKS_URL: ${{ vars.VITE_MARKS_URL }}
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: >-
+            pages deploy dist
+            --project-name ohm-coastline-editor
+            --branch ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+
