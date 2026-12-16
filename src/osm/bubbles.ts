@@ -207,7 +207,11 @@ export function bubblesGeoJSON(g: Graph, year: number | null = null): GeoJSON.Fe
     // often the new coast stops on a node in the middle of the old way: say which one to split
     const mid = g.parentWays(p.nodeId).find((w) => w.id !== p.wayId && w.nodes.indexOf(p.nodeId) > 0 && w.nodes.indexOf(p.nodeId) < w.nodes.length - 1)
     const message = mid ? `the new coast touches w${mid.id} in its middle: split w${mid.id} at this node` : p.message
-    features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [n.lon, n.lat] }, properties: { problem: true, message, wayId: p.wayId, split: mid ? `split w${mid.id} here` : '', label: p.short } })
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [n.lon, n.lat] },
+      properties: { problem: true, message, wayId: p.wayId, split: mid ? `split w${mid.id} here` : '', label: p.short, node: p.nodeId, ...problemWays(p) },
+    })
   }
   return { type: 'FeatureCollection', features }
 }
@@ -223,6 +227,11 @@ export function changeYears(g: Graph): number[] {
 }
 
 const OLD_DRAW = 30
+
+/** The new and old ways of a problem as id lists ("1,2,3"): map feature properties keep no arrays */
+function problemWays(p: BubbleProblem) {
+  return { newIds: (p.newIds ?? [p.wayId]).join(','), oldIds: (p.oldIds ?? []).slice(0, OLD_DRAW).join(',') }
+}
 /** A join farther than this is not a fix: the walked old coast is the wrong one, or the dates are */
 const MAX_JOIN_M = 50
 /** An end node of an old way wins over a nearer middle node (no cut needed) when it is at most this much farther */
@@ -240,7 +249,8 @@ function rejoinDiagram(g: Graph, ways: Map<number, OsmWay>, p: BubbleProblem, co
   }
   const point = (id: number | undefined, props: Record<string, unknown>) => {
     const n = id === undefined ? undefined : g.node(id)
-    if (n) out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [n.lon, n.lat] }, properties: { diag: true, ...props } })
+    // the ways of the problem go with each point, for the popup that selects them
+    if (n) out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [n.lon, n.lat] }, properties: { diag: true, node: id, wayId: p.wayId, ...problemWays(p), ...props } })
   }
   const stop = g.node(p.nodeId)!
   const since = ways.get(p.wayId)?.tags.start_date

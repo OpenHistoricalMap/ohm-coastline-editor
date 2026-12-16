@@ -11,8 +11,7 @@ import { issueShown, issueStatus, pipelineIssue, pipelineIssuesInView } from '..
 import { waterPreview } from './waterPreview'
 import { activeIn, setMapYear } from './dates'
 import { bubblesGeoJSON } from '../osm/bubbles'
-import { nodeReport } from '../osm/nodeReport'
-import { nodePopupContent } from '../ui/nodePopup'
+import { bubblePopupInfo } from '../ui/bubblePopup'
 import { boundaryRelationWays, wayKind } from '../wayKind'
 import { imageryById, setImagery } from './imagery'
 import { applyLayers } from './layers'
@@ -835,6 +834,12 @@ export function MapView() {
         void store.continueTo({ lon: e.lngLat.lng, lat: e.lngLat.lat })
         return
       }
+      // a land change problem: its new and old ways in the panel at the top right, to select them
+      const bp = !store.state.ringSplit ? pick(['bubble-problem', 'bubble-diag-point'], e) : null
+      if (bp && bp.properties.node !== undefined) {
+        store.set({ bubbleInfo: bubblePopupInfo(bp.properties) })
+        return
+      }
       const vertex = pick(['vertices'], e)
       if (store.state.ringSplit) {
         const id = vertex ? (vertex.properties.node as number) : nodeNear(e.point)
@@ -892,7 +897,7 @@ export function MapView() {
       }
       store.select([])
     })
-    for (const l of ['live-line', 'boundary-line', 'boundary-member', 'vertices', 'midpoints', 'live-issues', 'pmt-issues', 'pmt-issues-line', 'bubble-diag-line']) {
+    for (const l of ['live-line', 'boundary-line', 'boundary-member', 'vertices', 'midpoints', 'live-issues', 'pmt-issues', 'pmt-issues-line', 'bubble-diag-line', 'bubble-problem', 'bubble-diag-point']) {
       map.on('mouseenter', l, () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', l, () => (map.getCanvas().style.cursor = ''))
     }
@@ -955,31 +960,6 @@ export function MapView() {
   useEffect(() => setData('live', timed('live lines', () => liveData(graph, shownIssues, selected, year))), [graph, shownIssues, selected, year])
   // the land / water preview and the land changes are slow on big areas: only when shown,
   // and after the edits stop for a moment (not on every step of a drag)
-  // a selected node with an issue (or ways whose dates clash there): a popup that says what to do
-  const selectedNodeId = useStore((s) => s.selectedNode)
-  // not while drawing or moving: the popup would sit on the map where you click next
-  const editing = useStore((s) => !!(s.drawing || s.draft || s.redraw || s.moving))
-  useEffect(() => {
-    const map = mapRef
-    if (!map || selectedNodeId === null || editing) return
-    const n = graph.node(selectedNodeId)
-    if (!n) return
-    const all = nodeReport(graph, issues, selectedNodeId)
-    // only the issue types picked in the Issues tab; a date clash is a 'Variant not joined'
-    const r = {
-      ...all,
-      issues: all.issues.filter((i) => issueShown(i, issueTypes, issueMaxPriority)),
-      clashRole: issueTypes.includes('variant_open') ? all.clashRole : null,
-    }
-    if (!r.issues.length && !r.clashRole) return
-    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '360px', className: 'node-popup', offset: 14 })
-      .setLngLat([n.lon, n.lat])
-      .setDOMContent(nodePopupContent(r, (id) => store.select([id])))
-      .addTo(map)
-    return () => {
-      popup.remove()
-    }
-  }, [selectedNodeId, graph, issues, editing, issueTypes, issueMaxPriority])
   const previewOn = useStore((s) => s.layers.waterPreview)
   const bubblesOn = useStore((s) => s.layers.bubbles)
   useEffect(() => {

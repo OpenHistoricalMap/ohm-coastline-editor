@@ -7,11 +7,12 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { TopProgress } from './TopProgress'
 import { ContextMenu } from './ContextMenu'
 import { LayersPanel } from './LayersPanel'
+import { InfoPanel } from './InfoPanel'
 import { SidebarResizer } from './SidebarResizer'
 import { MoveTagsDialog } from './MoveTagsDialog'
 import { PasteDialog } from './PasteDialog'
 import { Icon } from './Icon'
-import { IssueCard, IssueNav, IssuePanel } from './IssuePanel'
+import { IssueNav, IssuePanel } from './IssuePanel'
 import { UploadPanel } from './UploadPanel'
 import { WayPanel } from './WayPanel'
 import { TimeBar } from './TimeBar'
@@ -125,7 +126,7 @@ export function App() {
         return
       }
       if (e.key === 'Escape') {
-        store.set({ menu: null })
+        store.set({ menu: null, bubbleInfo: null })
         store.select([])
         return
       }
@@ -363,7 +364,10 @@ export function App() {
         </div>
 
         <LayersPanel />
-        <IssueCard />
+        {/* one card at the top right: the land change problem, the node or the issue picked last */}
+        <div className="map-cards">
+          <InfoPanel />
+        </div>
         <Corner />
         <Messages />
       </div>

@@ -4,6 +4,7 @@ import * as auth from './api/auth'
 import * as api from './api/osm'
 import * as overpass from './api/overpass'
 import { confirmAsk, confirmChoice } from './ui/confirm'
+import type { BubblePopupInfo } from './ui/bubblePopup'
 import { EDIT_MIN_ZOOM, FRESH_MS, LOAD_TILE_ZOOM, SERVERS, loadServer, saveServer, type Server, type ServerName } from './config'
 import { Graph, type GraphSnapshot } from './osm/graph'
 import { idbGet, idbSet } from './persist'
@@ -136,6 +137,8 @@ export interface State {
   showBoundaries: boolean
   /** Satellite brightness, 0.2 (dark) to 1 (normal). */
   satBrightness: number
+  /** land change problem picked on the map: its ways, in the panel at the top right */
+  bubbleInfo: BubblePopupInfo | null
   /** layer toggles of the layers menu */
   layers: Record<string, boolean>
   layersOpen: boolean
@@ -264,6 +267,7 @@ class Store {
     chain: null,
     showBoundaries: true,
     satBrightness: readNumber('satBrightness', 0.6),
+    bubbleInfo: null,
     layers: defaultLayers(),
     layersOpen: false,
     ringLoading: [],
@@ -2108,7 +2112,7 @@ class Store {
 
   select(ids: number[], node: number | null = null) {
     const keepArea = this.state.area && ids.some((id) => this.state.graph.parentRelations(id).some((r) => r.id === this.state.area!.relId))
-    this.set({ selected: ids, selectedNode: node, pickedNodes: [], drawing: null, redraw: null, marks: [], ...(keepArea ? {} : { area: null }) })
+    this.set({ selected: ids, selectedNode: node, pickedNodes: [], drawing: null, redraw: null, marks: [], ...(keepArea ? {} : { area: null }), ...(node !== null ? { bubbleInfo: null } : {}) })
     void this.loadRelationsOf(ids).then(() => {
       // one way in exactly one boundary: show its area right away
       if (ids.length !== 1 || this.state.selected[0] !== ids[0] || this.state.area) return
@@ -2131,7 +2135,9 @@ class Store {
   }
 
   focusIssue(i: Issue | null) {
-    this.set({ focus: i, selected: i ? i.wayIds.filter((id) => this.state.graph.way(id)) : this.state.selected })
+    // a picked issue is the one card at the top right: drop the node and land change info
+    const card = i ? { selectedNode: null, bubbleInfo: null } : {}
+    this.set({ focus: i, selected: i ? i.wayIds.filter((id) => this.state.graph.way(id)) : this.state.selected, ...card })
   }
 
   /** ignored and fixed = the marks of this browser + the shared ones */

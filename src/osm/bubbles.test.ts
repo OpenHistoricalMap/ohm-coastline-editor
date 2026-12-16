@@ -88,6 +88,19 @@ describe('bubbles', () => {
     expect(diag.find((x) => x.properties?.side === 'target')!.geometry).toMatchObject({ coordinates: [4 * s, 0] })
   })
 
+  it('gives the problem points their new and old ways, for the popup', () => {
+    const b = new Builder()
+    const [a, m, c] = [b.node(0, 0), b.node(4 * s, 0), b.node(8 * s, 0)]
+    b.way(1, [a, m, c], { end_date: '1928' })
+    const stop = b.node(4 * s, -s)
+    b.way(2, [a, b.node(2 * s, -4 * s), stop], { start_date: '1928' })
+    const fs = bubblesGeoJSON(b.graph()).features
+    const problem = fs.find((x) => x.properties?.problem)!.properties!
+    expect(problem).toMatchObject({ node: stop, newIds: '2', oldIds: '1' })
+    const target = fs.find((x) => x.properties?.side === 'target')!.properties!
+    expect(target).toMatchObject({ node: m, newIds: '2', oldIds: '1' })
+  })
+
   it('prefers the end of an old way to a middle node that is almost as near', () => {
     const b = new Builder()
     const [a, m, e] = [b.node(0, 0), b.node(4 * s, 0), b.node(5 * s, 0)]

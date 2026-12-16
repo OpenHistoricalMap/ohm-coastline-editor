@@ -1939,11 +1939,6 @@ body.resizing .main-map {
   background: #fde7e5;
   color: #8a1c14;
 }
-.node-popup .maplibregl-popup-content {
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.4;
-}
 .node-pop {
   display: grid;
   gap: 6px;
@@ -2012,12 +2007,6 @@ body.resizing .main-map {
 
 /* the focused issue, on the right of the map */
 .issue-card {
-  position: absolute;
-  top: 64px;
-  right: 60px;
-  width: 300px;
-  max-height: calc(100% - 140px);
-  overflow-y: auto;
   background: #fff;
   color: #1f2933;
   border-radius: 6px;
@@ -2141,4 +2130,55 @@ body.resizing .main-map {
 }
 .change-row.active {
   background: rgba(37, 99, 235, 0.12);
+}
+
+/* land change problem panel (top right of the map): new coast, old coast, ways at the node */
+.map-cards {
+  position: absolute;
+  top: 56px;
+  right: 60px;
+  z-index: 5;
+  width: 320px;
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-cards > * {
+  pointer-events: auto;
+}
+.bubble-panel {
+  position: relative;
+  padding: 10px 12px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+}
+.bubble-panel-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: #52606d;
+}
+.bubble-panel .node-pop-issue {
+  margin: 0 18px 4px 0;
+  font-weight: 600;
+}
+.bubble-pop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bubble-pop .node-ways {
+  margin-top: 2px;
 }
