@@ -462,8 +462,9 @@ class Store {
       })
       if (!ok) return
     }
-    // server data first (a newer version already loaded wins), then the edits as one undo step
-    this.setGraph(this.state.graph.merge(f.base), {}, false)
+    // server data first (a newer version already loaded wins), then the edits as one undo step.
+    // Deleted entities go in as server data too: a delete is only uploaded when its server version is known
+    this.setGraph(this.state.graph.merge([...f.base, ...f.deleted.filter((e) => e.id > 0)]), {}, false)
     let g = this.state.graph
     // new entities get ids of this session, so they do not clash with the ones already drawn
     const ids = new Map<string, number>()
