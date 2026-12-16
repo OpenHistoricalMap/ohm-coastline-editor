@@ -16,7 +16,7 @@ export type IconName =
   | 'framed-dot' | 'undo' | 'redo' | 'save' | 'plus' | 'minus' | 'layers' | 'load'
   | 'out-link' | 'relation' | 'line' | 'close' | 'alert' | 'error' | 'data'
   | 'forward' | 'backward' | 'avatar' | 'edit' | 'search' | 'no' | 'area'
-  | 'coast' | 'island' | 'boundary'
+  | 'coast' | 'island' | 'boundary' | 'clear'
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (

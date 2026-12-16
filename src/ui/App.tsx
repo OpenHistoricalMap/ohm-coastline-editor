@@ -315,16 +315,16 @@ export function App() {
               title="Clear the downloaded data to make the editor fast again. Your changes are kept, the undo history is cleared, the area loads again"
               onClick={() => store.clearLoaded()}
             >
-              <Icon name="load" />
-              <span className="label">Clear downloads</span>
+              <Icon name="clear" />
+              <span className="label">Clear</span>
             </button>
             <button
               className="bar-button"
               title="Save the loaded data with your changes as a .osm file (opens in JOSM; changed ways keep action=modify). Drop a .osm file on the map to open it"
               onClick={() => store.downloadOsm()}
             >
-              <Icon name="data" />
-              <span className="label">Download .osm</span>
+              <Icon name="load" />
+              <span className="label">Download</span>
             </button>
             <button
               className="bar-button"
