@@ -223,6 +223,10 @@ export function changeYears(g: Graph): number[] {
 }
 
 const OLD_DRAW = 30
+/** A join farther than this is not a fix: the walked old coast is the wrong one, or the dates are */
+const MAX_JOIN_M = 50
+/** An end node of an old way wins over a nearer middle node (no cut needed) when it is at most this much farther */
+const END_SLACK = 1.5
 
 /**
  * Draw a "does not rejoin" problem: the new coast (green) from where it leaves the old one to where it
@@ -244,18 +248,26 @@ function rejoinDiagram(g: Graph, ways: Map<number, OsmWay>, p: BubbleProblem, co
   // the nearest node of the old coast to the stop (not the start node)
   const old = (p.oldIds ?? []).slice(0, OLD_DRAW)
   const cos = Math.cos((stop.lat * Math.PI) / 180)
-  let best: { node: number; way: number; d: number; mid: boolean } | null = null
+  type Cand = { node: number; way: number; d: number; mid: boolean }
+  let best: Cand | null = null
+  let bestEnd: Cand | null = null
   for (const wid of old) {
     const w = ways.get(wid)!
     w.nodes.forEach((nid, i) => {
       if (nid === p.from) return
       const n = g.node(nid)
       if (!n) return
-      const d = ((n.lon - stop.lon) * cos) ** 2 + (n.lat - stop.lat) ** 2
-      if (!best || d < best.d) best = { node: nid, way: wid, d, mid: i > 0 && i < w.nodes.length - 1 }
+      // metres
+      const d = Math.hypot((n.lon - stop.lon) * cos, n.lat - stop.lat) * 111_320
+      const c = { node: nid, way: wid, d, mid: i > 0 && i < w.nodes.length - 1 }
+      if (!best || d < best.d) best = c
+      if (!c.mid && (!bestEnd || d < bestEnd.d)) bestEnd = c
     })
   }
-  const found = best as { node: number; way: number; d: number; mid: boolean } | null
+  const nearest = best as Cand | null
+  const nearestEnd = bestEnd as Cand | null
+  // an end node needs no cut: take it when it is almost as near
+  const found = nearest?.mid && nearestEnd && nearestEnd.d <= nearest.d * END_SLACK ? nearestEnd : nearest
   const upTo = found && p.oldEnd === undefined ? old.indexOf(found.way) + 1 : old.length
   // one line per old way, so a click selects that way even when the slider hides it
   old.slice(0, upTo).forEach((wid, i) => {
@@ -267,6 +279,9 @@ function rejoinDiagram(g: Graph, ways: Map<number, OsmWay>, p: BubbleProblem, co
     // the old coast itself is cut: no way alive just before the new date goes on from this node.
     // That is the place to fix, not the end of the new coast
     point(p.oldEnd, { side: 'target', label: `the old coast stops here: no way goes on from this node just before ${since ?? 'the new date'}` })
+  } else if (found && found.node !== p.nodeId && found.d > MAX_JOIN_M) {
+    // a long join line would cross other coasts and point to the wrong place
+    point(p.nodeId, { side: 'target', label: `no old coast within ${MAX_JOIN_M} m: check the dates or where this coast should join` })
   } else if (found && found.node !== p.nodeId) {
     const n = g.node(found.node)!
     const w = ways.get(found.way)!

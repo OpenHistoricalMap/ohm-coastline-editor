@@ -73,16 +73,46 @@ describe('bubbles', () => {
     expect(f.properties?.split).toBe('split w1 here')
   })
 
+  // about 11 m per step
+  const s = 0.0001
+
   it('draws a rejoin problem: new coast, old coast and where to join', () => {
     const b = new Builder()
-    const [a, m, c] = [b.node(0, 0), b.node(1, 0), b.node(2, 0)]
+    const [a, m, c] = [b.node(0, 0), b.node(4 * s, 0), b.node(8 * s, 0)]
     b.way(1, [a, m, c], { end_date: '1928' })
-    b.way(2, [a, b.node(0.5, -1), b.node(1, -0.2)], { start_date: '1928' })
+    b.way(2, [a, b.node(2 * s, -4 * s), b.node(4 * s, -s)], { start_date: '1928' })
     const diag = bubblesGeoJSON(b.graph()).features.filter((x) => x.properties?.diag)
     const sides = diag.map((x) => x.properties?.side).sort()
     expect(sides).toEqual(['from', 'gap', 'new', 'old', 'split', 'target'])
     expect(diag.find((x) => x.properties?.side === 'target')!.properties?.label).toBe('join here, then cut the until 1928 way here')
-    expect(diag.find((x) => x.properties?.side === 'target')!.geometry).toMatchObject({ coordinates: [1, 0] })
+    expect(diag.find((x) => x.properties?.side === 'target')!.geometry).toMatchObject({ coordinates: [4 * s, 0] })
+  })
+
+  it('prefers the end of an old way to a middle node that is almost as near', () => {
+    const b = new Builder()
+    const [a, m, e] = [b.node(0, 0), b.node(4 * s, 0), b.node(5 * s, 0)]
+    b.way(1, [a, m, e], { end_date: '1928' })
+    b.way(3, [e, b.node(9 * s, 0)], { end_date: '1928' })
+    // the stop is 1 step from m and 1.4 steps from e: e, no cut
+    b.way(2, [a, b.node(2 * s, -4 * s), b.node(4 * s, -s)], { start_date: '1928' })
+    const diag = bubblesGeoJSON(b.graph()).features.filter((x) => x.properties?.diag)
+    expect(diag.find((x) => x.properties?.side === 'target')!.properties?.label).toBe('join here')
+    expect(diag.find((x) => x.properties?.side === 'target')!.geometry).toMatchObject({ coordinates: [5 * s, 0] })
+    expect(diag.some((x) => x.properties?.side === 'split')).toBe(false)
+  })
+
+  it('draws no join line when the old coast is far from the end of the new one', () => {
+    const b = new Builder()
+    const [a, m, c] = [b.node(0, 0), b.node(4 * s, 0), b.node(8 * s, 0)]
+    b.way(1, [a, m, c], { end_date: '1928' })
+    // ends about 110 m from the old coast
+    const stop = b.node(4 * s, -10 * s)
+    b.way(2, [a, b.node(2 * s, -12 * s), stop], { start_date: '1928' })
+    const diag = bubblesGeoJSON(b.graph()).features.filter((x) => x.properties?.diag)
+    expect(diag.some((x) => x.properties?.side === 'gap')).toBe(false)
+    const target = diag.find((x) => x.properties?.side === 'target')!
+    expect(target.properties?.label).toContain('no old coast within 50 m')
+    expect(target.geometry).toMatchObject({ coordinates: [4 * s, -10 * s] })
   })
 
   it('marks where the old coast is cut when the next way is not alive before the new date', () => {
