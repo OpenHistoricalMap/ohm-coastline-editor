@@ -139,7 +139,8 @@ export function reverse(g: Graph, wayId: number): OpResult {
 
 export function split(g: Graph, wayId: number, nodeId: number): OpResult {
   const w = g.mustWay(wayId)
-  if (isClosed(w)) throw new OpError('closed ways are not split in v1, open the ring first')
+  // a ring is cut at one node: it starts and ends there (to cut it in two, use splitRing)
+  if (isClosed(w)) return openRingAt(g, wayId, nodeId)
   const idx = w.nodes.indexOf(nodeId)
   if (idx <= 0 || idx >= w.nodes.length - 1) throw new OpError('pick a node in the middle of the way')
   const [newId, g2] = g.newId()
@@ -420,6 +421,21 @@ export function splitRing(g: Graph, wayId: number, a: number, b: number): OpResu
   g = g2.put({ ...w, nodes: first }, { type: 'way', id: newId, version: 0, nodes: second, tags: { ...w.tags } })
   for (const rel of g.parentRelations(wayId)) g = g.put(replaceMember(g, rel, wayId, [wayId, newId]))
   return { graph: g, warnings: [], select: wayId, newId }
+}
+
+/**
+ * Cut a closed way at one node: it stays closed, but starts and ends at this node, so a way
+ * that leaves or reaches the ring here meets it at a way end (what the land change rules need).
+ */
+export function openRingAt(g: Graph, wayId: number, nodeId: number): OpResult {
+  const w = g.mustWay(wayId)
+  if (!isClosed(w)) throw new OpError('the way is not closed')
+  const ring = w.nodes.slice(0, -1)
+  const i = ring.indexOf(nodeId)
+  if (i < 0) throw new OpError('the node is not on the ring')
+  if (i === 0) throw new OpError('the ring already starts and ends at this node')
+  const nodes = [...ring.slice(i), ...ring.slice(0, i), nodeId]
+  return { graph: g.put({ ...w, nodes }), warnings: [], select: wayId }
 }
 
 /** Result of cleaning the self crossings of a way. */

@@ -1,8 +1,8 @@
 import { SERVERS } from '../config'
 import { mapRef } from '../map/MapView'
 import { aligned, selfIntersection } from '../osm/geo'
-import { addWayPath, joinMany, removeWayLoops, reverse, simplifyWay,
-  smoothWay, split, splitAtTwo, straightenPart, TagConflictError } from '../osm/ops'
+import { addWayPath, joinMany, openRingAt, removeWayLoops, reverse, simplifyWay,
+  smoothWay, split, splitAtTwo, splitRing, straightenPart, TagConflictError } from '../osm/ops'
 import { wayStatus } from '../osm/validate'
 import type { OsmWay } from '../osm/types'
 import { store, type State } from '../store'
@@ -37,7 +37,7 @@ export function joinReference(s: State): number | undefined {
 
 /** Actions that change the geometry of the selected way (see store.guardShared). */
 const GEOMETRY_ACTIONS = new Set([
-  'split', 'split-two', 'straighten', 'continue', 'redraw', 'delete-node',
+  'split', 'split-ring', 'split-ring-at', 'split-two', 'straighten', 'continue', 'redraw', 'delete-node',
   'move', 'reverse', 'loops', 'simplify', 'smooth',
 ])
 
@@ -174,17 +174,42 @@ export function actionsFor(s: State): Action[] {
       run: () => void store.deleteNode(node.id),
     })
     const ringWay = ways.find((w) => w.nodes.length > 3 && w.nodes[0] === w.nodes[w.nodes.length - 1] && w.nodes.includes(node.id))
-    if (ringWay)
+    if (ringWay) {
+      const startsHere = ringWay.nodes[0] === node.id
       out.push({
         id: 'split',
         icon: 'split',
-        help: 'A closed way is split at two nodes: this one, then click the 2nd node. Both parts keep the tags and relations',
-        label: 'Split ring (pick 2nd node)',
+        help: 'The ring stays closed but starts and ends at this node, so a way that leaves or reaches the island here meets it at a way end',
+        label: 'Split ring here',
         key: 'X',
+        disabled: busy || (startsHere ? 'the ring already starts and ends at this node' : ''),
+        run: () => void store.apply('split ring here', [ringWay.id], (gr) => openRingAt(gr, ringWay.id, node.id)),
+      })
+      // other nodes where a coastline starts or ends on this ring: cut the ring at both in one click
+      const ring = ringWay.nodes.slice(0, -1)
+      const joints = ring.filter(
+        (id) =>
+          id !== node.id &&
+          g.parentWays(id).some((w) => w.id !== ringWay.id && w.tags.natural === 'coastline' && (w.nodes[0] === id || w.nodes[w.nodes.length - 1] === id)),
+      )
+      for (const other of joints.slice(0, 3))
+        out.push({
+          id: 'split-ring-at',
+          icon: 'split',
+          help: `Cut the ring into two ways at this node and at n${other}, where another coastline starts or ends. Both parts keep the tags and relations`,
+          label: `Split ring here and at n${other}`,
+          disabled: busy,
+          run: () => void store.apply('split ring', [ringWay.id], (gr) => splitRing(gr, ringWay.id, node.id, other)),
+        })
+      out.push({
+        id: 'split-ring',
+        icon: 'split',
+        help: 'Cut the ring into two ways at two nodes: this one, then click the 2nd node. Both parts keep the tags and relations',
+        label: 'Split ring at 2 nodes (pick 2nd node)',
         disabled: busy,
         run: () => store.startRingSplit(ringWay.id, node.id),
       })
-    else
+    } else
       out.push({
         id: 'split',
         icon: 'split',

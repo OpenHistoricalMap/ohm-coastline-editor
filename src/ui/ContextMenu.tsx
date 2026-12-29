@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 /** Menu sections, in order. 'row' sections show as a line of icon buttons to keep the menu short. */
 const GROUPS: { ids: string[]; row?: boolean }[] = [
   {
-    ids: ['move', 'reverse', 'simplify', 'loops', 'split', 'split-two', 'straighten', 'connect-straight', 'continue', 'redraw', 'disconnect', 'join', 'dup', 'replace'],
+    ids: ['move', 'reverse', 'simplify', 'loops', 'split', 'split-ring-at', 'split-ring', 'split-two', 'straighten', 'connect-straight', 'continue', 'redraw', 'disconnect', 'join', 'dup', 'replace'],
   },
   { ids: ['detach', 'boundary', 'move-tags'] },
   { ids: ['copy-tags', 'copy-rel', 'cut', 'paste'], row: true },

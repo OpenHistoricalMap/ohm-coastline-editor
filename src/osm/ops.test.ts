@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Builder, M } from './fixture'
-import { closeGap, deleteDuplicate, join, moveMember, OpError, reverse, smoothWay, split, TagConflictError } from './ops'
+import { closeGap, deleteDuplicate, join, moveMember, OpError, openRingAt, reverse, smoothWay, split, TagConflictError } from './ops'
 
 const members = (g: ReturnType<Builder['graph']>, id: number) => g.relation(id)!.members.map((m) => `${m.ref}:${m.role}`)
 
@@ -46,14 +46,22 @@ describe('split', () => {
     expect(members(g, 901)).toEqual(['1:inner', '-1:inner'])
   })
 
-  it('refuses end nodes and closed ways', () => {
+  it('refuses end nodes', () => {
     const b = new Builder()
     const n = b.line(0, 0, 3)
     b.way(1, n)
     expect(() => split(b.graph(), 1, n[0])).toThrow(OpError)
+  })
+
+  it('cuts a ring at one node: it starts and ends there', () => {
+    const b = new Builder()
     const c = b.line(1, 0, 3)
-    b.way(2, [...c, b.node(1, 0.001), c[0]])
-    expect(() => split(b.graph(), 2, c[1])).toThrow(/closed/)
+    const d = b.node(1, 0.001)
+    b.way(2, [...c, d, c[0]])
+    const g = split(b.graph(), 2, c[1]).graph
+    expect(g.way(2)!.nodes).toEqual([c[1], c[2], d, c[0], c[1]])
+    expect(g.way(-1)).toBeUndefined()
+    expect(() => openRingAt(g, 2, c[1])).toThrow(/already/)
   })
 })
 
